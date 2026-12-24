@@ -66,11 +66,11 @@ function makeJpegWithPayload(base){
  let sos=-1;for(let i=2;i<base.length-1;i++){if(base[i]===255&&base[i+1]===218){sos=i;break}}
  if(sos<0)throw new Error('JPEG SOS marker not found');
  const withApp=new Uint8Array(base.length+segment.length);withApp.set(base.slice(0,sos));withApp.set(segment,sos);withApp.set(base.slice(sos),sos+segment.length);
- const tail=new TextEncoder().encode('\\nNTX1|'+FIXED_SALT+'|'+FIXED_IV+'|'+FIXED_CIPHER+'\\n');
+ const tail=new TextEncoder().encode('\nNTX1|'+FIXED_SALT+'|'+FIXED_IV+'|'+FIXED_CIPHER+'\n');
  const out=new Uint8Array(withApp.length+tail.length);out.set(withApp);out.set(tail,withApp.length);return out;
 }
 function downloadEvidence(){
- const c=document.createElement('canvas');c.width=720;c.height=420;const x=c.getContext('2d);
+ const c=document.createElement('canvas');c.width=720;c.height=420;const x=c.getContext('2d');
  x.fillStyle='#071b17';x.fillRect(0,0,720,420);x.strokeStyle='#43d99a';x.lineWidth=3;x.strokeRect(24,24,672,372);
  x.fillStyle='#c6f5dc';x.font='bold 34px monospace';x.fillText('ARCHIVE / 19',55,100);x.font='18px monospace';x.fillText('A quiet image hides a loud secret.',55,150);x.fillStyle='#4f9d7c';x.fillText('ORCHID // EVIDENCE',55,350);
  c.toBlob(async blob=>{try{const jpg=new Uint8Array(await blob.arrayBuffer());const file=makeJpegWithPayload(jpg);const url=URL.createObjectURL(new Blob([file],{type:'image/jpeg'}));const a=document.createElement('a');a.href=url;a.download='evidence_19.jpg';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)}catch(e){feedback('Gagal membuat artefak: '+e.message,true)}},'image/jpeg',.94);
@@ -79,7 +79,7 @@ $('downloadJpg').onclick=downloadEvidence;
 $('jpgFile').onchange=async e=>{
  const f=e.target.files[0];if(!f)return;const bytes=new Uint8Array(await f.arrayBuffer());const data=new TextDecoder().decode(bytes);
  const metaMatch=data.match(/NTX-META:([0-9a-fA-F]+)/);
- const pack=data.match(/NTX1\\|([0-9a-f]{32})\\|([0-9a-f]{24})\\|([A-Za-z0-9+/=]+)/);
+ const pack=data.match(/NTX1\|([0-9a-f]{32})\|([0-9a-f]{24})\|([A-Za-z0-9+/=]+)/);
  if(!metaMatch||!pack){$('jpgResult').textContent='Lapisan tidak lengkap. Pastikan file evidence_19.jpg utuh; periksa APP15 dan data setelah EOI.';$('jpgResult').classList.remove('hidden');return}
  try{const raw=metaMatch[1].match(/../g).map(h=>String.fromCharCode(parseInt(h,16))).join('');const pass=raw.split('').reverse().join('');
  const plain=await deriveAndDecrypt(pass,hexBytes(pack[1]),hexBytes(pack[2]),b64bytes(pack[3]));
