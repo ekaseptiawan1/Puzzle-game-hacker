@@ -6,28 +6,34 @@ CTF lokal dengan empat tahap:
 3. **Hash Security Vault** — SHA-256 Proof of Work dengan target lima angka nol di depan.
 4. **Final Flag** — terbuka setelah validasi seluruh tahap.
 
-## Enkripsi paket tantangan
+## Membuat dua arsip terenkripsi sekaligus
 
-Paket distribusi dapat dienkripsi sebelum diberikan kepada peserta. Metode utama adalah **age**; alternatifnya **7-Zip AES-256** dengan enkripsi header.
+Script akan menghasilkan **kedua format dalam satu kali proses**:
+- `dist/NULL-TRACE-CTF.tar.gz.age` — age
+- `dist/NULL-TRACE-CTF.7z` — 7-Zip AES-256 dengan enkripsi header
 
-### Membuat arsip terenkripsi
+Prasyarat: `age`, `7z`, dan `tar`.
 
-Prasyarat: `tar` dan `age` (disarankan) atau `7z`.
+Di Termux, pasang alat yang diperlukan (nama paket dapat berbeda menurut repositori Termux):
+```bash
+pkg install age p7zip tar -y
+```
 
+Jalankan:
 ```bash
 bash scripts/package-ctf.sh
 ```
 
-Script mengemas `index.html` dan `PLAYER-GUIDE.txt`, meminta metode enkripsi, lalu meminta password secara interaktif. Arsip dibuat di folder `dist/`.
+Script meminta password age, lalu password 7-Zip. Password keduanya boleh berbeda. Simpan dengan aman; jangan menaruh password dalam repository.
 
-Untuk age, dekripsi dengan:
-
+### Membuka arsip age
 ```bash
 age -d -o NULL-TRACE-CTF.tar.gz dist/NULL-TRACE-CTF.tar.gz.age
 tar -xzf NULL-TRACE-CTF.tar.gz
 ```
 
-Untuk 7-Zip, buka `dist/NULL-TRACE-CTF.7z` dan masukkan password.
+### Membuka arsip 7-Zip
+Buka `dist/NULL-TRACE-CTF.7z` dengan 7-Zip atau aplikasi kompatibel, lalu masukkan password 7-Zip.
 
 **Bagikan password melalui kanal terpisah. Jangan commit password, private key, atau arsip distribusi ke repository publik.**
 
@@ -42,19 +48,17 @@ Untuk kompetisi yang benar-benar rahasia:
 4. Menghapus file dari commit terbaru tidak menghapus salinannya dari riwayat Git.
 
 ## Pilihan alat
-- **age**: pilihan utama untuk mengenkripsi satu paket distribusi.
-- **7-Zip AES-256**: alternatif praktis untuk pengguna Windows.
+- **age**: pilihan utama untuk mengenkripsi paket distribusi.
+- **7-Zip AES-256**: format praktis dan kompatibel dengan banyak perangkat.
 - **Cryptomator/VeraCrypt**: cocok untuk menyimpan folder master tantangan dalam vault terenkripsi.
 - **Kopia/Restic**: cocok untuk backup terenkripsi, bukan format utama distribusi CTF.
 
 ## Menjalankan game
 
 Setelah arsip didekripsi, buka `index.html` di browser modern. Jika Web Crypto dibatasi pada file lokal:
-
 ```bash
 python -m http.server 8000
 ```
-
 Lalu buka `http://localhost:8000`.
 
 ## Batasan keamanan
