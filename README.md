@@ -1,32 +1,62 @@
 # NULL//TRACE — Global Hacker Puzzle CTF
 
-Game CTF berbasis website, berbahasa Indonesia, dengan tiga lapisan tantangan:
-1. **Advanced JPEG forensics** — unduh JPEG dengan segmen APP15 khusus, metadata hex terbalik, dan payload setelah EOI. Pulihkan passphrase, lalu dekripsi token dengan AES-256-GCM (256-bit) dan PBKDF2-HMAC-SHA256 (450.000 iterasi). Ciphertext memakai authentication tag GCM; perubahan data akan menggagalkan autentikasi.
-2. **Cipher lab** — pecahkan ciphertext menggunakan Atbash.
-3. **Proof-of-work vault** — temukan nonce yang membuat SHA-256 dari pesan tantangan memiliki prefix `00000`.
-4. **Final flag** — diberikan setelah seluruh tahapan selesai.
+CTF lokal dengan empat tahap:
+1. **JPEG Digital Forensics** — analisis marker APP15, metadata hex terbalik, payload setelah EOI, ekstraksi token.
+2. **Cipher Breaking** — pecahkan pesan Atbash.
+3. **Hash Security Vault** — SHA-256 Proof of Work dengan target lima angka nol di depan.
+4. **Final Flag** — terbuka setelah validasi seluruh tahap.
 
-## Menjalankan
-Tidak memerlukan backend, database, API key, atau dependensi eksternal.
+## Enkripsi paket tantangan
 
-- Buka `index.html` langsung di browser modern.
-- Jika Web Crypto dibatasi pada file lokal, jalankan server lokal:
-  ```bash
-  python -m http.server 8000
-  ```
-  lalu buka http://localhost:8000
+Paket distribusi dapat dienkripsi sebelum diberikan kepada peserta. Metode utama adalah **age**; alternatifnya **7-Zip AES-256** dengan enkripsi header.
 
-## Aturan dan keamanan
-- Ini adalah **CTF latihan lokal**. Semua artefak dibuat di browser; tidak ada pemindaian jaringan, eksploitasi host, login, atau target pihak ketiga.
-- Gunakan teknik forensik hanya pada file yang kamu miliki atau yang memang disediakan untuk latihan.
-- Ini merupakan starter CTF client-side. Jawaban dan flag di JavaScript dapat diperiksa melalui DevTools; jangan gunakan sebagai platform kompetisi berhadiah atau untuk menyimpan rahasia sungguhan. Untuk CTF kompetitif, pindahkan validasi flag ke backend, buat flag per tim, batasi percobaan, dan jalankan layanan tantangan dalam container terisolasi.
-- Kesulitan ditujukan untuk latihan pemula-menengah/menengah lanjut. Tantangan proof-of-work dapat ditingkatkan di server, tetapi jangan membuat browser peserta melakukan komputasi tanpa batas.
+### Membuat arsip terenkripsi
 
-## Struktur
-- `index.html` — seluruh UI, artefak JPEG, parser lokal, cipher, dan proof-of-work.
-- `README.md` — panduan penggunaan dan batasan keamanan.
+Prasyarat: `tar` dan `age` (disarankan) atau `7z`.
 
-## Pengembangan berikutnya
-- Backend terisolasi untuk flag server-side dan scoreboard.
-- Challenge pack tambahan: EXIF/XMP, file carving, ZIP/polyglot, hash identification, dan crypto puzzle.
-- Docker compose untuk deployment CTF lokal.
+```bash
+bash scripts/package-ctf.sh
+```
+
+Script mengemas `index.html` dan `PLAYER-GUIDE.txt`, meminta metode enkripsi, lalu meminta password secara interaktif. Arsip dibuat di folder `dist/`.
+
+Untuk age, dekripsi dengan:
+
+```bash
+age -d -o NULL-TRACE-CTF.tar.gz dist/NULL-TRACE-CTF.tar.gz.age
+tar -xzf NULL-TRACE-CTF.tar.gz
+```
+
+Untuk 7-Zip, buka `dist/NULL-TRACE-CTF.7z` dan masukkan password.
+
+**Bagikan password melalui kanal terpisah. Jangan commit password, private key, atau arsip distribusi ke repository publik.**
+
+## Catatan penting tentang GitHub
+
+Enkripsi arsip hanya melindungi salinan paket yang dienkripsi. File `index.html` yang sudah ada di repository publik tetap dapat dibaca dan jawaban client-side dapat diperiksa dari source code maupun riwayat Git.
+
+Untuk kompetisi yang benar-benar rahasia:
+1. Ubah repository sumber menjadi **Private** sebelum membagikan tantangan.
+2. Bagikan hanya arsip terenkripsi kepada peserta.
+3. Jangan mengunggah file plaintext atau password ke repository publik.
+4. Menghapus file dari commit terbaru tidak menghapus salinannya dari riwayat Git.
+
+## Pilihan alat
+- **age**: pilihan utama untuk mengenkripsi satu paket distribusi.
+- **7-Zip AES-256**: alternatif praktis untuk pengguna Windows.
+- **Cryptomator/VeraCrypt**: cocok untuk menyimpan folder master tantangan dalam vault terenkripsi.
+- **Kopia/Restic**: cocok untuk backup terenkripsi, bukan format utama distribusi CTF.
+
+## Menjalankan game
+
+Setelah arsip didekripsi, buka `index.html` di browser modern. Jika Web Crypto dibatasi pada file lokal:
+
+```bash
+python -m http.server 8000
+```
+
+Lalu buka `http://localhost:8000`.
+
+## Batasan keamanan
+
+Ini adalah CTF latihan lokal. Validasi dan flag berada di JavaScript sisi klien sehingga dapat diperiksa melalui DevTools. Enkripsi arsip melindungi file saat dibagikan, tetapi tidak menjadikan validasi client-side sebagai sistem kompetisi rahasia. Untuk kompetisi sungguhan, pindahkan validasi ke backend dan gunakan flag unik per tim.
