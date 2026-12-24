@@ -1,7 +1,7 @@
 # NULL//TRACE — Global Hacker Puzzle CTF
 
 Game CTF berbasis website, berbahasa Indonesia, dengan tiga lapisan tantangan:
-1. **JPEG forensics** — unduh artefak JPEG buatan browser, periksa data tambahan setelah penanda akhir JPEG, lalu ekstrak token Base64.
+1. **Advanced JPEG forensics** — unduh JPEG dengan segmen APP15 khusus, metadata hex terbalik, dan payload setelah EOI. Pulihkan passphrase, lalu dekripsi token dengan AES-256-GCM (256-bit) dan PBKDF2-HMAC-SHA256 (450.000 iterasi). Ciphertext memakai authentication tag GCM; perubahan data akan menggagalkan autentikasi.
 2. **Cipher lab** — pecahkan ciphertext menggunakan Atbash.
 3. **Proof-of-work vault** — temukan nonce yang membuat SHA-256 dari pesan tantangan memiliki prefix `00000`.
 4. **Final flag** — diberikan setelah seluruh tahapan selesai.
