@@ -1,0 +1,15 @@
+NULL//TRACE — PLAYER GUIDE
+
+1. Minta password arsip dari penyelenggara melalui kanal terpisah.
+2. Dekripsi arsip:
+   - age: age -d -o NULL-TRACE-CTF.tar.gz NULL-TRACE-CTF.tar.gz.age
+     lalu: tar -xzf NULL-TRACE-CTF.tar.gz
+   - 7-Zip: buka file .7z dengan 7-Zip dan masukkan password.
+3. Buka folder NULL-TRACE dan jalankan index.html di browser modern.
+   Jika Web Crypto dibatasi pada file lokal, jalankan:
+     python -m http.server 8000
+   lalu buka http://localhost:8000
+4. Selesaikan tantangan secara berurutan. Simpan token dan nonce yang ditemukan.
+
+CATATAN: Arsip terenkripsi melindungi salinan distribusi, bukan file sumber yang sudah dipublikasikan.
+Jangan membagikan password bersama file arsip di tempat yang sama.
