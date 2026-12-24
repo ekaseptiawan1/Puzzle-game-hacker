@@ -20,15 +20,18 @@ main{max-width:1050px;margin:32px auto;padding:0 18px}.hero{padding:28px 0 24px}
 <div class="stage active" id="nav0"><i class="dot"></i> 01 / IMAGE FORENSICS</div><div class="stage" id="nav1"><i class="dot"></i> 02 / CIPHER LAB</div><div class="stage" id="nav2"><i class="dot"></i> 03 / HASH VAULT</div><div class="stage" id="nav3"><i class="dot"></i> FINAL / FLAG</div>
 <p class="small muted">Semua pemeriksaan dilakukan di browser. Tidak ada target eksternal, akun, atau sistem nyata yang disentuh.</p></aside>
 <section class="panel">
-<div id="challenge0"><div class="eyebrow">CHALLENGE 01 · DIGITAL FORENSICS</div><h2>THE QUIET JPEG</h2><p>Sebuah gambar tampak biasa. Namun file JPEG kadang menyimpan data setelah penanda akhir gambar (EOI). Unduh artefak, periksa byte-nya, dan temukan token tersembunyi.</p>
-<div class="terminal">[evidence] archive_07.jpg
-[hint] Jangan hanya melihat piksel.
-[hint] Periksa struktur file dan data tambahan setelah EOI.
-[objective] Temukan token dengan format TRACE{...}</div>
-<div class="row"><button class="primary" id="downloadJpg">↓ Download evidence JPG</button></div>
-<p class="muted small">Unggah kembali file yang diunduh untuk menjalankan pemeriksaan lokal.</p><input id="jpgFile" type="file" accept=".jpg,.jpeg,image/jpeg">
-<div id="jpgResult" class="notice hidden"></div>
-<label for="answer0">Token hasil investigasi</label><input id="answer0" type="text" placeholder="TRACE{...}" autocomplete="off"><div class="row"><button id="submit0">VERIFY TOKEN</button></div></div>
+<div id="challenge0"><div class="eyebrow">CHALLENGE 01 · ADVANCED JPEG FORENSICS</div><h2>THE BLACK ORCHID ARCHIVE</h2><p>Artefak memiliki beberapa lapisan: segmen JPEG APP15, metadata yang dibalik, data setelah EOI, lalu ciphertext terautentikasi. Temukan passphrase dari struktur file dan dekripsi token.</p>
+<div class="terminal">[case] ORCHID-7391 / evidence_19.jpg
+[lead 01] Periksa marker APP15 (FF EF).
+[lead 02] Metadata berupa hex dari teks yang dibalik.
+[lead 03] Payload setelah EOI memakai AES-256-GCM.
+[lead 04] Kunci diturunkan dengan PBKDF2-HMAC-SHA256.
+[constraint] Salt, nonce, ciphertext, dan tag berada dalam kontainer NTX1.
+[objective] Pulihkan token TRACE{...} tanpa merusak authentication tag.</div>
+<div class="row"><button class="primary" id="downloadJpg">↓ DOWNLOAD ENCRYPTED EVIDENCE</button></div>
+<p class="muted small">Gunakan hex editor untuk memeriksa marker JPEG. Temukan NTX-META pada APP15, decode hex menjadi teks lalu balik teksnya untuk memperoleh passphrase. Unggah artefak utuh untuk menguji dekripsi.</p>
+<input id="jpgFile" type="file" accept=".jpg,.jpeg,image/jpeg"><div id="jpgResult" class="notice hidden"></div>
+<label for="answer0">Token hasil dekripsi</label><input id="answer0" type="text" placeholder="TRACE{...}" autocomplete="off"><div class="row"><button id="submit0">VERIFY DECRYPTED TOKEN</button></div></div>
 <div id="challenge1" class="hidden"><div class="eyebrow">CHALLENGE 02 · CODE BREAKING</div><h2>ROTATION IS A LIE</h2><p>Potongan kode ditemukan di catatan analis. Cipher ini memakai Caesar shift, tetapi arah pergeserannya dibalik dan alfabet hanya berisi A–Z.</p><div class="terminal">ciphertext = "GSV XZHV RH MLG GSV PVB"<br>rule = ATBASH(alphabet)<br>format = jawab dalam HURUF BESAR, gunakan spasi.</div><p>Petunjuk: A berpasangan dengan Z, B dengan Y, C dengan X, dan seterusnya. Hasilnya adalah kalimat kunci.</p><label for="answer1">Plaintext</label><input id="answer1" type="text" placeholder="MASUKKAN HASIL DECODE"><div class="row"><button id="submit1">DECODE & VERIFY</button></div></div>
 <div id="challenge2" class="hidden"><div class="eyebrow">CHALLENGE 03 · COMPUTATIONAL SECURITY</div><h2>PROOF OF WORK VAULT</h2><p>Vault menerima nonce hanya jika SHA-256 dari pesan gabungan memenuhi target. Ini simulasi proof-of-work edukatif, bukan pembobolan sistem sungguhan.</p><div class="terminal" id="powInfo">algorithm: SHA-256<br>message: NULLTRACE-2026:<span id="salt"></span>:nonce<br>target: hash harus diawali 00000<br>nonce: bilangan bulat non-negatif</div><p class="muted small">Gunakan tombol Mine untuk mencari nonce valid di perangkatmu. Proses dapat memerlukan waktu beberapa detik.</p><div class="row"><button class="primary" id="mine">⛏ MINE VALID NONCE</button><button id="verifyNonce" disabled>VERIFY NONCE</button></div><div id="mineStatus" class="notice">Menunggu proses komputasi.</div><label for="nonce">Nonce</label><input id="nonce" type="text" placeholder="Nonce hasil mining"><div class="row"><button id="submit2">UNLOCK VAULT</button></div></div>
 <div id="final" class="hidden"><div class="eyebrow">ALL LAYERS CLEARED</div><h2>ACCESS GRANTED</h2><p>Seluruh tantangan lokal berhasil diselesaikan. Simpan flag ini sebagai bukti penyelesaian.</p><div class="terminal flag" id="flag">TRACE{...}</div><div class="row"><button id="copyFlag">COPY FLAG</button><button id="restart">RESTART CTF</button></div></div>
@@ -43,10 +46,48 @@ let current=0,nonceFound=null,salt='7F3A9C';
 $('salt').textContent=salt;
 function feedback(msg,bad=false){$('feedback').textContent=msg;$('feedback').classList.remove('hidden');$('feedback').classList.toggle('error',bad)}
 function show(n){current=n;['challenge0','challenge1','challenge2','final'].forEach((id,i)=>$(id).classList.toggle('hidden',i!==n));for(let i=0;i<4;i++){$('nav'+i).classList.toggle('active',i===n);$('nav'+i).classList.toggle('done',i<n)}$('progress').style.width=(n*33.333)+'%';$('feedback').classList.add('hidden')}
-function downloadEvidence(){const c=document.createElement('canvas');c.width=720;c.height=420;const x=c.getContext('2d');x.fillStyle='#071b17';x.fillRect(0,0,720,420);x.strokeStyle='#43d99a';x.lineWidth=3;x.strokeRect(24,24,672,372);x.fillStyle='#c6f5dc';x.font='bold 34px monospace';x.fillText('ARCHIVE / 07',55,100);x.font='18px monospace';x.fillText('Nothing unusual here.',55,150);x.fillStyle='#4f9d7c';x.fillText('NULL TRACE // EVIDENCE',55,350);c.toBlob(async blob=>{const payload='\nARCHIVE_NOTE:'+btoa(answers[0])+'\n';const jpg=new Uint8Array(await blob.arrayBuffer()),tail=new TextEncoder().encode(payload),out=new Uint8Array(jpg.length+tail.length);out.set(jpg);out.set(tail,jpg.length);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out],{type:'image/jpeg'}));a.download='archive_07.jpg';a.click();URL.revokeObjectURL(a.href)},'image/jpeg',.92)}
+const JPEG_TOKEN='TRACE{JPEG_AES256_GCM_PBKDF2_FORENSICS}';
+const PBKDF2_ITERATIONS=450000;
+const FIXED_SALT='b4339989aa9534f14a0db6e6bd7c2136';
+const FIXED_IV='34330070d7b047f5ffd128d4';
+const FIXED_CIPHER='u2t8PGtLQ6Mss71eQhEdmIAr9sD5F+xUp41U6F7z7ODLu6MuqqoWT7pAmezBqr119FozqMITyg==';
+const META_HEX='313933372d544942524f2d54454c4f4956';
+function hexBytes(s){return new Uint8Array(s.match(/../g).map(x=>parseInt(x,16)))}
+function b64bytes(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
+async function deriveAndDecrypt(pass,salt,iv,cipher){
+ const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);
+ const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:PBKDF2_ITERATIONS,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['decrypt']);
+ const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv,additionalData:new TextEncoder().encode('NULLTRACE-JPEG-V2'),tagLength:128},key,cipher);
+ return new TextDecoder().decode(plain);
+}
+function makeJpegWithPayload(base){
+ const meta=new TextEncoder().encode('NTX-META:'+META_HEX);
+ const segment=new Uint8Array(4+meta.length);segment[0]=255;segment[1]=239;segment[2]=((meta.length+2)>>8)&255;segment[3]=(meta.length+2)&255;segment.set(meta,4);
+ let sos=-1;for(let i=2;i<base.length-1;i++){if(base[i]===255&&base[i+1]===218){sos=i;break}}
+ if(sos<0)throw new Error('JPEG SOS marker not found');
+ const withApp=new Uint8Array(base.length+segment.length);withApp.set(base.slice(0,sos));withApp.set(segment,sos);withApp.set(base.slice(sos),sos+segment.length);
+ const tail=new TextEncoder().encode('\\nNTX1|'+FIXED_SALT+'|'+FIXED_IV+'|'+FIXED_CIPHER+'\\n');
+ const out=new Uint8Array(withApp.length+tail.length);out.set(withApp);out.set(tail,withApp.length);return out;
+}
+function downloadEvidence(){
+ const c=document.createElement('canvas');c.width=720;c.height=420;const x=c.getContext('2d);
+ x.fillStyle='#071b17';x.fillRect(0,0,720,420);x.strokeStyle='#43d99a';x.lineWidth=3;x.strokeRect(24,24,672,372);
+ x.fillStyle='#c6f5dc';x.font='bold 34px monospace';x.fillText('ARCHIVE / 19',55,100);x.font='18px monospace';x.fillText('A quiet image hides a loud secret.',55,150);x.fillStyle='#4f9d7c';x.fillText('ORCHID // EVIDENCE',55,350);
+ c.toBlob(async blob=>{try{const jpg=new Uint8Array(await blob.arrayBuffer());const file=makeJpegWithPayload(jpg);const url=URL.createObjectURL(new Blob([file],{type:'image/jpeg'}));const a=document.createElement('a');a.href=url;a.download='evidence_19.jpg';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)}catch(e){feedback('Gagal membuat artefak: '+e.message,true)}},'image/jpeg',.94);
+}
 $('downloadJpg').onclick=downloadEvidence;
-$('jpgFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const bytes=new Uint8Array(await f.arrayBuffer()),txt=new TextDecoder().decode(bytes);const m=txt.match(/ARCHIVE_NOTE:([A-Za-z0-9+/=]+)/);if(!m){$('jpgResult').textContent='Tidak ditemukan field ARCHIVE_NOTE. Periksa file yang benar dan struktur byte di bagian akhir.';$('jpgResult').classList.remove('hidden');return}try{const decoded=atob(m[1]);$('jpgResult').textContent='Data tambahan ditemukan dan Base64 berhasil dibaca: '+decoded+' — masukkan token tersebut untuk melanjutkan.'}catch{$('jpgResult').textContent='Field ditemukan tetapi format encoding tidak valid.'}$('jpgResult').classList.remove('hidden')};
-$('submit0').onclick=()=>{if($('answer0').value.trim().toUpperCase()===answers[0])show(1);else feedback('Token tidak cocok. Lanjutkan analisis artefak JPEG.',true)};
+$('jpgFile').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;const bytes=new Uint8Array(await f.arrayBuffer());const data=new TextDecoder().decode(bytes);
+ const metaMatch=data.match(/NTX-META:([0-9a-fA-F]+)/);
+ const pack=data.match(/NTX1\\|([0-9a-f]{32})\\|([0-9a-f]{24})\\|([A-Za-z0-9+/=]+)/);
+ if(!metaMatch||!pack){$('jpgResult').textContent='Lapisan tidak lengkap. Pastikan file evidence_19.jpg utuh; periksa APP15 dan data setelah EOI.';$('jpgResult').classList.remove('hidden');return}
+ try{const raw=metaMatch[1].match(/../g).map(h=>String.fromCharCode(parseInt(h,16))).join('');const pass=raw.split('').reverse().join('');
+ const plain=await deriveAndDecrypt(pass,hexBytes(pack[1]),hexBytes(pack[2]),b64bytes(pack[3]));
+ $('jpgResult').textContent='Autentikasi AES-256-GCM VALID. PBKDF2-HMAC-SHA256: '+PBKDF2_ITERATIONS.toLocaleString('en-US')+' iterasi. Token terdekripsi: '+plain;
+ }catch(err){$('jpgResult').textContent='Dekripsi gagal: passphrase, salt, nonce, ciphertext, atau authentication tag tidak cocok. '+err.message}
+ $('jpgResult').classList.remove('hidden');
+};
+$('submit0').onclick=()=>{if($('answer0').value.trim().toUpperCase()===JPEG_TOKEN)show(1);else feedback('Token tidak cocok. Lanjutkan analisis artefak JPEG.',true)};
 $('submit1').onclick=()=>{if($('answer1').value.trim().toUpperCase()===answers[1])show(2);else feedback('Plaintext salah. Gunakan pemetaan Atbash A↔Z.',true)};
 async function sha256(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 $('mine').onclick=async()=>{if(!crypto.subtle){feedback('Web Crypto tidak tersedia. Buka melalui localhost atau browser modern.',true);return}$('mine').disabled=true;$('mineStatus').textContent='Mining dimulai…';let n=0,h='';const start=performance.now();while(n<10000000){h=await sha256('NULLTRACE-2026:'+salt+':'+n);if(h.startsWith('00000'))break;n++;if(n%500===0){$('mineStatus').textContent='Mencoba nonce '+n+'…';await new Promise(r=>setTimeout(r,0))}}$('mine').disabled=false;if(h.startsWith('00000')){nonceFound=n;$('nonce').value=String(n);$('mineStatus').textContent='Nonce ditemukan: '+n+' | SHA-256: '+h;$('verifyNonce').disabled=false}else $('mineStatus').textContent='Batas pencarian tercapai. Coba lagi.'};
